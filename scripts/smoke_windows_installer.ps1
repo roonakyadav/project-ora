@@ -45,8 +45,52 @@ try {
     Start-Sleep -Seconds 10
     $app.Refresh()
     if ($app.HasExited) { throw "Ora exited during startup: $($app.ExitCode)" }
-    if ($app.MainWindowHandle -ne 0) { throw 'Unexpected visible main window on tray startup' }
-    Write-Host 'PASS: tray-process startup and no visible main window'
+    # A tray framework can create a visible 0x0 helper HWND, so
+    # Process.MainWindowHandle alone cannot establish that a panel is shown.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class OraSmokeWindows {
+    public delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr p);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect r);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    public class WindowInfo {
+        public string Title, ClassName;
+        public int Width, Height;
+        public bool Visible;
+    }
+    public static WindowInfo[] ForProcess(uint processId) {
+        var result = new List<WindowInfo>();
+        EnumWindows((h,p) => {
+            uint id; GetWindowThreadProcessId(h, out id);
+            if (id != processId) return true;
+            var title = new StringBuilder(512); var cls = new StringBuilder(256);
+            GetWindowText(h, title, title.Capacity);
+            GetClassName(h, cls, cls.Capacity);
+            Rect r; GetWindowRect(h, out r);
+            result.Add(new WindowInfo { Title=title.ToString(), ClassName=cls.ToString(),
+                Width=r.Right-r.Left, Height=r.Bottom-r.Top, Visible=IsWindowVisible(h) });
+            return true;
+        }, IntPtr.Zero);
+        return result.ToArray();
+    }
+}
+'@
+    $windows = @([OraSmokeWindows]::ForProcess([uint32]$app.Id))
+    $windows | Format-Table Title,ClassName,Visible,Width,Height | Out-String | Write-Host
+    $visiblePanels = @($windows | Where-Object {
+        $_.Visible -and (($_.Width -gt 100 -and $_.Height -gt 100) -or $_.Title -eq 'Ora')
+    })
+    if ($visiblePanels.Count -gt 0) { throw 'Unexpected visible application-sized window on tray startup' }
+    Write-Host 'PASS: tray-process startup and no visible application-sized window'
     # The fresh vault must exist and must not have a plaintext SQLite header.
     $db = Join-Path $vault 'ora.db'
     if (-not (Test-Path $db -PathType Leaf)) { throw 'Vault not initialized' }
