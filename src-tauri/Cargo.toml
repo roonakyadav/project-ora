@@ -1,0 +1,88 @@
+[package]
+name = "ora-tray"
+version = "0.1.0"
+description = "Ora — lightweight, privacy-first promise tray application"
+authors = ["Ronak Yadav"]
+edition = "2024"
+rust-version = "1.92"
+
+[lib]
+name = "ora_tray_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+base64 = "0.23"
+ed25519-dalek = "3.0"
+getrandom = "0.4"
+iana-time-zone = "0.1"
+if-addrs = "0.15"
+jiff = { version = "1.1", features = ["tzdb-bundle-always"] }
+jiff-tzdb = "1.0.0"
+keyring-core = "1.1.0"
+mail-parser = { version = "0.11", features = ["full_encoding"] }
+mdns-sd = { version = "0.22", default-features = false }
+qrcode = { version = "0.15", default-features = false, features = ["std"] }
+regex = "1"
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
+rusqlite = { version = "0.43.0", features = ["bundled-sqlcipher-vendored-openssl"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+snow = "0.10"
+subtle = "2.6"
+tauri = { version = "2.13.0", features = ["tray-icon", "linux-ksni", "image-png"] }
+thiserror = "2"
+uuid = { version = "1.29", features = ["v4", "v7"] }
+zeroize = { version = "1.9", features = ["derive"] }
+
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.13", default-features = false, features = ["tokio", "global_shortcuts"] }
+futures-util = "0.3"
+libc = "0.2"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+x11rb = { version = "0.13", features = ["xkb"] }
+xkeysym = "0.2"
+zbus = "5"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+global-hotkey = "0.11"
+windows = { version = "0.62", features = [
+    "Data_Xml_Dom",
+    "Foundation",
+    "UI_Notifications",
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_EnhancedStorage",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Notifications",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-native-keyring-store = "1.1.0"
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
+
+[dev-dependencies]
+tempfile = "3"

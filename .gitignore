@@ -1,0 +1,69 @@
+# Assignment brief (kept locally, excluded from public repository)
+Project Ora intern assignments_ Desktop and AI.md
+
+# Dependencies & package caches
+node_modules/
+.npm/
+.pnpm-store/
+
+# Frontend build outputs
+dist/
+dist-ssr/
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/
+
+# Databases, encryption keys, secrets, and local runtime state
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlcipher
+*.oras
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+id_rsa*
+id_ed25519*
+.env
+.env.*
+!.env.example
+
+# Stray desktop installer / native binary outputs outside src-tauri/target/
+*.exe
+*.msi
+*.AppImage
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+*.tmp
+*.bak
+*.tsbuildinfo
+coverage/
+test-results/
+scratch/
+*.png.tmp
+
+# OS, environment, and editor artifacts
+.DS_Store
+Thumbs.db
+.envrc
+.direnv/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.zed/
+.antigravity/
+*.swp
+*.swo
