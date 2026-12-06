@@ -2,7 +2,32 @@
 
 Ora is a lightweight, privacy-first desktop tray application that captures promises, extracts commitments from conversations, stores them locally encrypted, and reminds you when they are due.
 
-> **Project Status — Phases 1–4 + Phase 5A (Static Windows Audit) + Phase 5B (Encrypted LAN Pairing, Sync & Conflicts) + Phase 6 (Visual & Interaction Redesign):** This repository implements Ora's offline-first tray runtime, SQLCipher encrypted persistence (`v4` schema) with OS keyring isolation, system-wide Quick Capture shortcuts, offline WhatsApp `.txt` / `.eml` extraction with review & deduplication, an event-driven [`ReminderEngine`](src-tauri/src/reminders/engine.rs) with actionable **Done** / **Snooze 1 hour** OS notifications, **Phase 5A** static Windows auditing (Credential Manager, WinRT/COM `-Embedding` notifications, NSIS hooks, Windows CI workflow — not yet compiled or executed in GitHub Actions or on Windows hardware), **Phase 5B** zero-cloud device pairing (`Noise_XXpsk3` + 6-digit SAS), authenticated LAN sync (`Noise_IK` + Ed25519 signed logs + mDNS), multi-hop relay (`A <-> B <-> C`), tombstones, revocation, and explicit conflict resolution (`Keep Local`, `Use Remote`, `Manual Merge`), and **Phase 6** visual/UI redesign (Meridian Seal brand identity + unified `1.5px`-stroke vector icon set, regenerated desktop/tray icon assets, `"Measured Graphite"` dark and `"Architectural Paper"` light palettes with `System | Light | Dark` appearance switching, accessible dialogs, hairline list surfaces, and diff-highlighted conflict review). **Physical Windows 10/11 compilation, packaging, and runtime verification remain scheduled pending initial repository push.**
+> **Submission preview:** The downloadable v0.1.0 binaries are pinned to `ee7603c` (Windows CI passed). Current source adds retry/shutdown hardening and Linux allocator tuning; 106 Linux tests passed. Interactive Windows desktop checks and post-dismiss RSS remain open.
+
+## Try Ora
+
+[Download the Windows x64 installer or Linux amd64 DEB](https://github.com/roonakyadav/project-ora/releases/tag/v0.1.0) · [Passing Windows CI](https://github.com/roonakyadav/project-ora/actions/runs/47634450846) · [Reviewer walkthrough and smoke checklist](REVIEWER_GUIDE.md) · [Sync threat model](SYNC_DESIGN.md)
+
+**Windows 10/11:** download and run `Ora_0.1.0_x64-setup.exe` (unsigned assignment preview). Start Ora from the Start menu; look for its tray icon. The installer was produced by Windows MSVC CI; interactive install/uninstall and native notification activation have not yet been verified. The Windows build instructions are below.
+
+**Linux:** on Debian/Ubuntu-compatible amd64 hosts, use the DEB with `sudo apt install ./Ora_0.1.0_amd64.deb`; on Arch/Omarchy, use the source build instructions below. A DEB was generated on Omarchy, not installed/tested on Debian. Click the tray icon, then try Quick Capture with `Send the deck to Yash by Friday 5pm`. Import the synthetic [WhatsApp export](src-tauri/tests/fixtures/whatsapp_corpus.txt) or [email folder](src-tauri/tests/fixtures/eml_corpus) using Import.
+
+### Evidence at source commit ee7603c (2026-12-06)
+
+| Check | Result |
+|---|---|
+| Linux TypeScript, production frontend build, rustfmt, strict Clippy | Pass |
+| Linux Rust test suite | 104 passed, 0 failed |
+| Windows MSVC CI: rustfmt, Clippy, build, tests, NSIS packaging | 102 tests passed, 0 failed; installer produced |
+| Linux production build | DEB generated |
+| Real Windows desktop smoke tests | Not yet performed |
+| Post-dismiss idle memory | Historical measurements exceed 200 MB RSS and PSS; see benchmark section |
+
+Installer SHA-256 (Windows): `681adf89b2da25b54bdd8781143e73559e84b0b61513a25271e3ba3651f945ea`
+
+Linux DEB SHA-256: `f43b3c78d383bd555b3c5ee87b049687115da5d9d297e7dbea0bf3b8ff12cb85`
+
+The release is pinned to the tested source commit. Current source additionally passed 106 Linux tests (including two new retry regressions), strict Clippy and a production DEB build. Windows CI must be rerun for these source changes. The [Windows installer smoke workflow](.github/workflows/windows-preview-smoke.yml) is intended for clean, disposable Windows runners; it checks registration, startup, vault creation and uninstall, not interactive actions. Automated tests do not establish that a human can use every native desktop interaction successfully. No cloud service or external AI is needed for the app.
 
 ## Current Development Stack
 
@@ -18,7 +43,7 @@ Ora is a lightweight, privacy-first desktop tray application that captures promi
 - **Frontend:** React 19, TypeScript, Vite (`light-dark()` Light/Dark token system, custom vector `Icons` & `BrandMark`, CSP-safe theme persistence)
 - **Target Platforms:**
   - **Linux (Omarchy / Hyprland / Wayland + Quickshell SNI & Notifications)** — primary development, end-to-end interactive, dual-instance loopback sync, & resource-benchmarked environment (X11 shortcut routing implemented; X11 runtime requires an X11 host)
-  - **Windows 10 / 11** — compulsory submission platform (Win32/WinRT backends — `windows-native-keyring-store`, `shortcuts/windows.rs` `RegisterHotKey`, native `rfd` picker, `notifications/windows.rs` WinRT Toast + COM `LocalServer32` + `-Embedding` headless action handler, `sync` cross-platform Rust crates, and `nsis/hooks.nsh` NSIS installer hooks — implementation and static audit are complete; **Windows CI compilation has not yet run, NSIS installer production awaits the first GitHub Actions run, and actual Windows 10/11 runtime verification remains outstanding**)
+  - **Windows 10 / 11** — compulsory submission platform (Win32/WinRT backends — `windows-native-keyring-store`, `shortcuts/windows.rs` `RegisterHotKey`, native `rfd` picker, `notifications/windows.rs` WinRT Toast + COM `LocalServer32` + `-Embedding` headless action handler, `sync` cross-platform Rust crates, and `nsis/hooks.nsh` NSIS installer hooks — implementation and static audit are complete; **Windows CI compilation, automated tests and NSIS installer production passed; actual Windows 10/11 interactive desktop verification remains outstanding**)
 
 ## Architecture (Phases 1–6)
 
@@ -56,7 +81,7 @@ Ora is a lightweight, privacy-first desktop tray application that captures promi
 - A running D-Bus `org.freedesktop.secrets` Secret Service provider (e.g. `gnome-keyring-daemon` or KDE KWallet)
 - For Wayland global shortcuts: an XDG Desktop Portal exposing `org.freedesktop.portal.GlobalShortcuts` (e.g. `xdg-desktop-portal` + `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gnome`, or `xdg-desktop-portal-kde`)
 
-### Windows 10 / 11 (Compulsory Target — Pending Windows CI & Host Verification)
+### Windows 10 / 11 (Compulsory Target — CI Passed; Interactive Host Verification Pending)
 - Microsoft Visual Studio C++ Build Tools (Desktop development with C++)
 - Microsoft Edge WebView2 Runtime (built into Windows 10 1803+ / Windows 11)
 - Rust (`x86_64-pc-windows-msvc`), Node.js LTS
@@ -335,7 +360,7 @@ Ora runs a persistent, event-driven Rust reminder scheduler ([`ReminderEngine`](
 | Platform | Backend Implementation | Capabilities & Action Delivery |
 |---|---|---|
 | **Linux (Wayland / X11)** | Direct [`zbus 5`](src-tauri/src/notifications/linux.rs) client over session D-Bus `org.freedesktop.Notifications` | Queries `GetCapabilities` (`actions` required; surfaces honest `ActionsUnsupported` / `ServerUnavailable` diagnostics in **Settings & Status** without spoofing), calls `Notify` synchronously with `["done", "Done", "snooze_1h", "Snooze 1 hour"]`, receives `ActionInvoked` / `NotificationClosed` on a single shared `MessageIterator` signal thread, and supports `CloseNotification`. Avoided `tauri-plugin-notification 2.8.1` because its desktop `show()` fires & forgets errors inside async tasks and lacks Linux capability verification + Windows Action Center persistence. |
-| **Windows 10 / 11** *(audited in Phase 5A; awaits push to trigger Windows CI & live Windows host verification)* | [`windows 0.62`](src-tauri/src/notifications/windows.rs) WinRT `ToastNotifier` (`Scenario="reminder"`, `activationType="background"`) + COM [`INotificationActivationCallback`](src-tauri/src/notifications/windows.rs) + [`nsis/hooks.nsh`](src-tauri/nsis/hooks.nsh) + [`WindowsSingleInstanceGuard`](src-tauri/src/platform/windows.rs) | Enforces single tray instance via `Local\ai.projectora.oratray.instance` + `HWND_MESSAGE` wakeup window while allowing headless `-Embedding` COM launches; stamps `ai.projectora.oratray` AUMID, registers `HKCU\Software\Classes\CLSID\{B5F8D34A-...}\LocalServer32` + `AppUserModelId\ai.projectora.oratray` (`CustomActivator`), stamps `PKEY_AppUserModel_ToastActivatorCLSID` on matching Start Menu/Desktop `.lnk` shortcuts, validates COM AUMID & opaque `ora:v1:` arguments, runs zero-poll `GetMessageW` `-Embedding` loops, and cleans COM/AUMID registry entries on uninstall. |
+| **Windows 10 / 11** *(audited in Phase 5A; CI passed; live Windows host verification pending)* | [`windows 0.62`](src-tauri/src/notifications/windows.rs) WinRT `ToastNotifier` (`Scenario="reminder"`, `activationType="background"`) + COM [`INotificationActivationCallback`](src-tauri/src/notifications/windows.rs) + [`nsis/hooks.nsh`](src-tauri/nsis/hooks.nsh) + [`WindowsSingleInstanceGuard`](src-tauri/src/platform/windows.rs) | Enforces single tray instance via `Local\ai.projectora.oratray.instance` + `HWND_MESSAGE` wakeup window while allowing headless `-Embedding` COM launches; stamps `ai.projectora.oratray` AUMID, registers `HKCU\Software\Classes\CLSID\{B5F8D34A-...}\LocalServer32` + `AppUserModelId\ai.projectora.oratray` (`CustomActivator`), stamps `PKEY_AppUserModel_ToastActivatorCLSID` on matching Start Menu/Desktop `.lnk` shortcuts, validates COM AUMID & opaque `ora:v1:` arguments, runs zero-poll `GetMessageW` `-Embedding` loops, and cleans COM/AUMID registry entries on uninstall. |
 
 ---
 
@@ -359,7 +384,7 @@ Ora synchronizes commitments across paired desktop devices over the local networ
 
 ## Testing & Corpus Evaluation (Phases 2, 3A, 3B, 4, 5A & 5B)
 
-Implemented across [`src-tauri/tests/storage_security.rs`](src-tauri/tests/storage_security.rs), [`src-tauri/tests/shortcut_lifecycle.rs`](src-tauri/tests/shortcut_lifecycle.rs), [`src-tauri/tests/import_and_extraction.rs`](src-tauri/tests/import_and_extraction.rs), [`src-tauri/tests/reminders_and_notifications.rs`](src-tauri/tests/reminders_and_notifications.rs), [`src-tauri/tests/sync_security.rs`](src-tauri/tests/sync_security.rs), [`src-tauri/tests/sync_e2e.rs`](src-tauri/tests/sync_e2e.rs), and crate unit tests (`103` automated Rust tests executing on Linux — `63` unit + `40` integration — plus Windows-specific unit/storage tests under `cfg(target_os = "windows")`):
+Implemented across [`src-tauri/tests/storage_security.rs`](src-tauri/tests/storage_security.rs), [`src-tauri/tests/shortcut_lifecycle.rs`](src-tauri/tests/shortcut_lifecycle.rs), [`src-tauri/tests/import_and_extraction.rs`](src-tauri/tests/import_and_extraction.rs), [`src-tauri/tests/reminders_and_notifications.rs`](src-tauri/tests/reminders_and_notifications.rs), [`src-tauri/tests/sync_security.rs`](src-tauri/tests/sync_security.rs), [`src-tauri/tests/sync_e2e.rs`](src-tauri/tests/sync_e2e.rs), and crate unit tests (104 automated Rust tests passed on Linux: 64 unit + 40 integration; 102 passed on Windows CI: 62 unit + 40 integration):
 
 - **Device Pairing, Sync Cryptography & Security (`tests/sync_security.rs` & unit tests):** Verifies Noise `XXpsk3` MITM rejection *before* Msg 3 on pinned static key mismatch, immediate wrong-PSK/expired/replayed-nonce/`second-use` rejection via `PairReadyMsg` + `sync_used_nonces`, `Noise_IK` rejection of unknown/revoked/key-substituted peers, strict Ed25519 signature & payload tampering checks (`sync_changes`), unknown schema/master-key/secret-key payload filtering, `> 65,535` byte frame rejection and truncated/dropout resilience, locked vault & missing `device-identity-v1` fail-closed guards, and `VersionVector` lattice invariants.
 - **Multi-Vault Sync E2E, Offline Convergence & Conflicts (`tests/sync_e2e.rs` & live Omarchy dual-instance E2E):** Tests independent SQLCipher vaults & keyrings completing QR/token pairing + 6-digit SAS approval, pre-pairing backfill convergence, Quick Capture / edit / complete / cancel / WhatsApp & `.eml` import replication (without leaking filesystem paths), notification `Done` replication, strictly local `snoozed_until_ms` isolation, `> 32` op multi-batch chunking + crash/resume without duplicates, `v1 -> v3 -> v4` incremental migration preserving legacy promises, `Keep Local` / `Use Remote` / `Manual Merge` / `delete_vs_update` conflict resolution, logical `Tombstone` deletion, and 3-node multi-hop relay (`A <-> B <-> C`) with non-repudiable origin signatures.
@@ -378,7 +403,7 @@ Implemented across [`src-tauri/tests/storage_security.rs`](src-tauri/tests/stora
 ### Platform Differences (Linux vs. Windows)
 
 - **Linux (`webkit2gtk-4.1` on Wayland + SNI):** Destroying `"main"` via `WebviewWindow::destroy()` terminates `WebKitWebProcess`, leaving only `ora-tray` plus WebKitGTK's process-wide shared `WebKitNetworkProcess` reused across subsequent reopens.
-- **Windows (`WebView2`, pending Windows CI run & Windows host verification):** `WindowManager` creates WebViews off the UI thread (`tauri::async_runtime::spawn` + `spawn_blocking`) to prevent synchronous `WebviewWindowBuilder::build()` WebView2 deadlocks. Windows WebView2 runtime memory/teardown, `RegisterHotKey` behavior, WinRT Toast + COM `LocalServer32` `-Embedding` activation, NSIS installer COM/AUMID/shortcut setup & uninstall cleanup, and Credential Manager behavior require execution on a Windows 10/11 runner/host.
+- **Windows (`WebView2`, CI passed; interactive Windows host verification pending):** `WindowManager` creates WebViews off the UI thread (`tauri::async_runtime::spawn` + `spawn_blocking`) to prevent synchronous `WebviewWindowBuilder::build()` WebView2 deadlocks. Windows WebView2 runtime memory/teardown, `RegisterHotKey` behavior, WinRT Toast + COM `LocalServer32` `-Embedding` activation, NSIS installer COM/AUMID/shortcut setup & uninstall cleanup, and Credential Manager behavior require execution on a Windows 10/11 runner/host.
 
 ### Measured Linux Resource Usage (Omarchy 4.5.0 / Hyprland 0.56.2 / WebKitGTK 2.54.1)
 
@@ -401,16 +426,31 @@ Measured using [`scripts/measure_linux_idle.sh`](scripts/measure_linux_idle.sh) 
 
 #### Memory Accounting Transparency (Aggregate RSS vs. Aggregate PSS)
 
-- **Latest Cold Startup (Phase 5B, tray-only, `0` WebKit processes):** RSS **`110.54 MB`**, PSS **`59.60 MB`**, CPU **`0.33%`** — below `200 MB` under both RSS and PSS accounting.
-- **Latest Post-Dismiss Idle (Phase 5B, WebView destroyed, `ora-tray` + shared `WebKitNetworkProcess`):** Aggregate RSS **`383.85 MB`**, Aggregate PSS **`234.63 MB`**, Private **`193.04 MB`**, CPU **`0.47%`** (measured over `30.026 s` on an isolated Omarchy 4.5.0 / Hyprland session).
+- **Historical Cold Startup (Phase 5B, tray-only, `0` WebKit processes):** RSS **`110.54 MB`**, PSS **`59.60 MB`**, CPU **`0.33%`** — below `200 MB` under both RSS and PSS accounting.
+- **Historical Post-Dismiss Idle (Phase 5B, WebView destroyed, `ora-tray` + shared `WebKitNetworkProcess`):** Aggregate RSS **`383.85 MB`**, Aggregate PSS **`234.63 MB`**, Private **`193.04 MB`**, CPU **`0.47%`** (measured over `30.026 s` on an isolated Omarchy 4.5.0 / Hyprland session).
 - **Why Aggregate RSS and PSS differ:** Aggregate RSS sums every resident page mapped into each process independently, double-counting shared libraries (WebKitGTK, GTK, GLib, Mesa/GPU driver mappings, OpenSSL) resident in both `ora-tray` and `WebKitNetworkProcess`. Proportional Set Size (PSS from `/proc/<pid>/smaps_rollup`) attributes each shared page fractionally (`1 / share_count`). Once WebKitGTK spawns its shared `WebKitNetworkProcess` on first panel open alongside the Phase 5B Noise/`mdns-sd` background threads, **Phase 5B post-dismiss Aggregate RSS (`383.85 MB`) and Aggregate PSS (`234.63 MB`) both exceed `200 MB`** — so Ora does **not** claim to stay below `200 MB` post-dismiss in Phase 5B (while cold tray startup remains well under `200 MB` in both RSS and PSS).
 
 ---
 
+### Fresh source measurements (December 6, 2026)
+
+The optimized build bounds glibc allocator arenas and trims free heap pages after WebView destruction. The sync retry scheduler also prunes revoked peers and defers retries when the vault is unavailable. These changes do not kill WebKit helper processes.
+
+30-second process-tree samples on Omarchy, with the window count verified at 1 on open and 0 after dismissal. Measurements are peaks in decimal MB; CPU is interval usage as a percentage of one core.
+
+| Source/state | Peak RSS | Peak PSS | Peak private | CPU |
+|---|---:|---:|---:|---:|
+| ee7603c cold tray | 111.75 MB | 61.88 MB | 57.60 MB | 0.63% |
+| ee7603c after dismissal | 327.69 MB | 181.25 MB | 148.53 MB | 0.80% |
+| Optimized source cold tray | 111.52 MB | 62.63 MB | 58.52 MB | 0.70% |
+| Optimized source after dismissal | 319.58 MB | 175.84 MB | 142.67 MB | 0.73% |
+
+These are separate samples, not a controlled statistical performance study. Current PSS is under 200 MB in both sampled idle states, but aggregate RSS is still above the limit after dismissal. Historical measurements also exceeded 200 MB PSS, so this is not a universal guarantee. Raw measurement logs and test evidence are in [verification/](verification/). A Windows process-tree sampler is provided at [scripts/measure_windows_idle.ps1](scripts/measure_windows_idle.ps1), pending native execution.
+
 ## Known Limitations & Features Not Implemented Yet
 
-- **Linux post-dismiss Aggregate RSS (`383.85 MB`) & PSS (`234.63 MB`) exceed `200 MB`:** Cold tray startup stays well under `200 MB` in both RSS (`110.54 MB`) and PSS (`59.60 MB`), and post-dismiss Private Memory stays at `193.04 MB`, while once WebKitGTK spawns `WebKitNetworkProcess` on first panel open alongside Phase 5B `SyncEngine`/`mdns-sd` background listeners, aggregate post-dismiss RSS (`383.85 MB`) and PSS (`234.63 MB`) exceed `200 MB`.
-- **Windows CI pending initial commit/push & native Windows runtime untested on hardware:** [`.github/workflows/windows-ci.yml`](.github/workflows/windows-ci.yml) is configured for `windows-latest` (`x86_64-pc-windows-msvc` >= `1.92.0`, `npm ci`, `typecheck`, `build`, `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --verbose`, `npx tauri build --bundles nsis --verbose`, NSIS output check & artifact upload), but has not run yet because `origin` is currently an empty repository and automatic git push is disabled. Windows Credential Manager runtime interaction, NTFS permissions verification, live Win32 `RegisterHotKey`, Windows COM `rfd` dialogs, live WinRT `Scenario="reminder"` toasts, Action Center COM `-Embedding` invocation after quit, Windows Defender Firewall local sync prompts, NSIS install/uninstall UX, and WebView2 idle benchmarks have not been executed on a physical Windows 10/11 host yet.
+- **Linux post-dismiss memory is not universally below 200 MB:** latest peak PSS is 175.84 MB, but aggregate RSS is 319.58 MB after dismissal. The retained WebKit network process and shared libraries contribute; historical PSS also exceeded 200 MB. Cold tray idle passes both measures. See the fresh benchmark table above.
+- **Windows CI passed; native Windows desktop runtime untested:** [`.github/workflows/windows-ci.yml`](.github/workflows/windows-ci.yml) is configured for `windows-latest` (`x86_64-pc-windows-msvc` >= `1.92.0`, `npm ci`, `typecheck`, `build`, `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings`, `cargo test --verbose`, `npx tauri build --bundles nsis --verbose`, NSIS output check & artifact upload), and all steps passed in [run 47634450846](https://github.com/roonakyadav/project-ora/actions/runs/47634450846). Windows Credential Manager runtime interaction, NTFS permissions verification, live Win32 `RegisterHotKey`, Windows COM `rfd` dialogs, live WinRT `Scenario="reminder"` toasts, Action Center COM `-Embedding` invocation after quit, Windows Defender Firewall local sync prompts, NSIS install/uninstall UX, and WebView2 idle benchmarks have not been executed on a physical Windows 10/11 host yet.
 - **Same-LAN / Direct Reachability Requirement for Sync:** Phase 5B sync requires both devices to reach each other over private LAN interfaces (`10/8`, `172.16/12`, `192.168/16`, ULA `fc00::/7`) or direct local subnet/VPN routing (`ORA_SYNC_LOOPBACK=1` for local multi-instance testing). There is no cloud relay, NAT traversal, or port forwarding; AP/client-isolated public Wi-Fi or host firewalls blocking local TCP/mDNS UDP traffic will require private network firewall allow rules or direct `ip:port` reachability.
 - **Revocation Scope:** Revoking a peer immediately blocks future Noise handshakes and relayed ops from that device on revoking peers, while offline revoked devices cannot be remotely wiped or notified until they attempt to reconnect and get rejected.
 - **Linux desktops without D-Bus `actions` or with Do Not Disturb:** If `org.freedesktop.Notifications` omits `actions` from `GetCapabilities`, Ora refuses unactionable fallback notifications (`ActionsUnsupported`) and reports details in **Settings & Status**; when desktop Do Not Disturb / silencing is enabled, Quickshell records reminders into history silently without popup action banners until DND is lifted.
@@ -420,4 +460,4 @@ Measured using [`scripts/measure_linux_idle.sh`](scripts/measure_linux_idle.sh) 
 - **Windows `service_no_divider` target naming:** `windows-native-keyring-store 1.1.0` uses `service_no_divider = false` (target `sqlcipher-master-key-v1.ai.projectora.oratray`); verify target naming and blob persistence on Windows before final release packaging.
 - **Rule-based extraction boundaries:** The Phase 3B extractor prioritizes low false-positive precision on explicit first-person English and romanized Hinglish commitments rather than Devanagari script, regional holidays, or implicit conversational obligations; precision/recall (`1.0000` / `1.0000`) is measured on the 56-message synthetic corpus, not wild external datasets.
 - **No silent key recovery if user clears keyring:** By design (fail-closed), deleting the Secret Service / Credential Manager entry while retaining `ora.db` makes `ora.db` unrecoverable unless the original key is restored; deleting `device-identity-v1` disables sync until explicitly reset/re-paired with a new device identity.
-- **Phase 6 visual redesign verified on Linux/WebKitGTK; Windows WebView2 visual check pending:** All redesigned Phase 6 Light/Dark views, vector iconography, native `<dialog>` behavior, and dual-instance LAN pairing/conflict flows are verified on Omarchy Linux / WebKitGTK; visual rendering inside Windows WebView2 remains pending the initial Windows CI/host verification run.
+- **Phase 6 visual redesign verified on Linux/WebKitGTK; Windows WebView2 visual check pending:** All redesigned Phase 6 Light/Dark views, vector iconography, native `<dialog>` behavior, and dual-instance LAN pairing/conflict flows are verified on Omarchy Linux / WebKitGTK; visual rendering inside Windows WebView2 remains pending interactive Windows host verification.

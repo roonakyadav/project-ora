@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -101,6 +101,23 @@ struct WorkerControlState {
     last_sync_at_ms: Option<i64>,
     last_sync_message: Option<String>,
     peer_backoff: HashMap<String, BackoffState>,
+}
+
+impl WorkerControlState {
+    // A revoked peer can leave behind an expired retry. Reconcile only with a
+    // successful trust-store read; an unavailable vault is not an empty vault.
+    fn reconcile_retries(&mut self, trusted_ids: Option<&HashSet<&str>>, now: i64) {
+        match trusted_ids {
+            Some(ids) => self.peer_backoff.retain(|id, _| ids.contains(id.as_str())),
+            None => {
+                for backoff in self.peer_backoff.values_mut() {
+                    if backoff.next_retry_at_ms <= now {
+                        backoff.next_retry_at_ms = now.saturating_add(BACKOFF_STEPS_MS[0]);
+                    }
+                }
+            }
+        }
+    }
 }
 
 struct InboundCountGuard(Arc<AtomicUsize>);
@@ -512,7 +529,7 @@ impl SyncEngine {
             .retire_acknowledged_tombstones_blocking(now_unix_ms());
 
         {
-            let (lock, _) = &self.inner.worker_wake;
+            let (lock, cvar) = &self.inner.worker_wake;
             let mut st = lock
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -526,6 +543,9 @@ impl SyncEngine {
                     summary.succeeded_peers, summary.attempted_peers
                 )
             });
+            // Manual sync failures may have scheduled the first retry while the
+            // background worker was asleep without a deadline.
+            cvar.notify_all();
         }
         self.emit_sync_updated();
         summary
@@ -1231,15 +1251,28 @@ impl SyncEngine {
                         .collect();
                     drop(st);
 
-                    if self.inner.promises.local_identity_cached().is_some()
+                    let peers = if self.inner.promises.local_identity_cached().is_some()
                         && self.inner.promises.is_ready_cached()
                     {
-                        let peers = self
-                            .inner
-                            .promises
-                            .list_sync_devices_blocking()
-                            .unwrap_or_default();
-                        let now_check = now_unix_ms();
+                        self.inner.promises.list_sync_devices_blocking().ok()
+                    } else {
+                        None
+                    };
+                    let now_check = now_unix_ms();
+                    {
+                        let trusted_ids: Option<HashSet<&str>> = peers.as_ref().map(|peers| {
+                            peers
+                                .iter()
+                                .filter(|p| p.info.trust_state == SyncTrustState::Trusted)
+                                .map(|p| p.info.device_id.as_str())
+                                .collect()
+                        });
+                        let mut st = lock
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        st.reconcile_retries(trusted_ids.as_ref(), now_check);
+                    }
+                    peers.and_then(|peers| {
                         let ready: Vec<TrustedPeerRecord> = peers
                             .into_iter()
                             .filter(|p| {
@@ -1250,9 +1283,7 @@ impl SyncEngine {
                             })
                             .collect();
                         if ready.is_empty() { None } else { Some(ready) }
-                    } else {
-                        None
-                    }
+                    })
                 } else {
                     None
                 }
@@ -1326,7 +1357,12 @@ impl SyncEngine {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .shutdown();
         {
-            let (_, cvar) = &self.inner.worker_wake;
+            let (lock, cvar) = &self.inner.worker_wake;
+            // Acquire the predicate mutex before notifying so shutdown cannot
+            // race with a worker transitioning into Condvar::wait.
+            let _guard = lock
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             cvar.notify_all();
         }
         if let Some(port) = self.listen_port() {
@@ -1441,4 +1477,49 @@ fn send_batches_loop(
         batch_index += 1;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod retry_tests {
+    use super::*;
+
+    #[test]
+    fn revoked_or_removed_peer_does_not_leave_a_hot_retry() {
+        let mut state = WorkerControlState::default();
+        for id in ["revoked", "removed", "trusted"] {
+            state.peer_backoff.insert(
+                id.into(),
+                BackoffState {
+                    consecutive_failures: 2,
+                    next_retry_at_ms: 100,
+                },
+            );
+        }
+        state.reconcile_retries(Some(&HashSet::from(["trusted"])), 200);
+        assert_eq!(state.peer_backoff.len(), 1);
+        assert_eq!(state.peer_backoff["trusted"].next_retry_at_ms, 100);
+        assert_eq!(state.peer_backoff["trusted"].consecutive_failures, 2);
+        state.reconcile_retries(Some(&HashSet::new()), 200);
+        assert!(state.peer_backoff.is_empty());
+    }
+
+    #[test]
+    fn temporarily_unavailable_vault_defers_due_retries_without_forgetting_them() {
+        let mut state = WorkerControlState::default();
+        for (id, next_retry_at_ms) in [("due", 100), ("future", 50_000), ("reset", 0)] {
+            state.peer_backoff.insert(
+                id.into(),
+                BackoffState {
+                    consecutive_failures: 3,
+                    next_retry_at_ms,
+                },
+            );
+        }
+        state.reconcile_retries(None, 200);
+        assert_eq!(state.peer_backoff.len(), 3);
+        assert_eq!(state.peer_backoff["due"].next_retry_at_ms, 10_200);
+        assert_eq!(state.peer_backoff["reset"].next_retry_at_ms, 10_200);
+        assert_eq!(state.peer_backoff["future"].next_retry_at_ms, 50_000);
+        assert_eq!(state.peer_backoff["due"].consecutive_failures, 3);
+    }
 }

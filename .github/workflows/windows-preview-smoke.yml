@@ -1,0 +1,33 @@
+name: Windows installer smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published preview release to verify on a clean runner
+        required: true
+        default: v0.1.0
+
+permissions:
+  contents: read
+
+jobs:
+  installer-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download published NSIS preview
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release download $env:RELEASE_TAG --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP\ora-preview"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify install, vault startup, and uninstall
+        shell: pwsh
+        run: |
+          $exe = @(Get-ChildItem "$env:RUNNER_TEMP\ora-preview\*-setup.exe" -File)
+          if ($exe.Count -ne 1) { throw 'Expected one NSIS installer' }
+          & ./scripts/smoke_windows_installer.ps1 -Installer $exe[0].FullName

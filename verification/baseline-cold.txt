@@ -1,0 +1,14 @@
+=== Ora Linux Resource Measurement: ee7603c-cold-startup ===
+Root PID:        44925
+Elapsed Window:  30.020 s (16 samples, interval=2s, CLK_TCK=100, CPUs=16)
+
+PID      Process                    RSS(MiB)   PSS(MiB)  Priv(MiB) CPU%(1-core)
+-------- ------------------------ ---------- ---------- ---------- ------------
+44925    ora-tray                     106.57      59.02      54.93        0.63%
+
+Final Aggregate: RSS=106.57 MiB (111.75 MB, 109132 KiB) | PSS=59.02 MiB (61.88 MB, 60434 KiB) | Private=54.93 MiB (57.60 MB, 56248 KiB)
+Mean  Aggregate: RSS=106.52 MiB | PSS=58.96 MiB | Private=54.87 MiB
+Peak  Aggregate: RSS=106.57 MiB (111.75 MB, 109132 KiB) | PSS=59.02 MiB (61.88 MB, 60434 KiB) | Private=54.93 MiB (57.60 MB, 56248 KiB)
+Interval CPU %:  0.63% (aggregate delta ticks=19 across entire tree over 30.020s)
+PSS target: PASS (final=61.88 MB / 59.02 MiB, peak=61.88 MB / 59.02 MiB; threshold <200 MB)
+RSS under 200 MB: PASS (final=111.75 MB / 106.57 MiB, peak=111.75 MB / 106.57 MiB; threshold <200 MB)

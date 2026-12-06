@@ -80,7 +80,9 @@ CPU_CORES="$(nproc 2>/dev/null || echo 1)"
 # pid|ppid|comm|starttime|cpu_ticks
 collect_tree_stats() {
   local root="$1"
-  awk -v root="$root" '
+  # A process may exit between glob expansion and opening its stat file.
+  # cat skips disappearing files; awk still receives the remaining process tree.
+  cat /proc/[0-9]*/stat 2>/dev/null | awk -v root="$root" '
     {
       line = $0
       lpar = index(line, "(")
@@ -129,7 +131,7 @@ collect_tree_stats() {
         }
       }
     }
-  ' /proc/[0-9]*/stat 2>/dev/null || true
+  ' || true
 }
 
 # Prints "rss_kb pss_kb private_kb" for PID $1 from /proc/<pid>/smaps_rollup
@@ -175,7 +177,8 @@ sample_once() {
     exit 1
   fi
 
-  declare -A CURRENT_MEM_PIDS
+  local -A CURRENT_MEM_PIDS=()
+  local root_sampled=0
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
     IFS='|' read -r pid _ppid comm starttime ticks <<< "$line"
@@ -201,14 +204,15 @@ sample_once() {
       snap_pss=$(( snap_pss + pss ))
       snap_priv=$(( snap_priv + priv ))
       CURRENT_MEM_PIDS["$proc_key"]=1
+      if [[ "$pid" == "$ROOT_PID" ]]; then root_sampled=1; fi
     fi
   done < <(collect_tree_stats "$ROOT_PID")
 
-  if (( ${#CURRENT_MEM_PIDS[@]} > 0 )); then
-    LATEST_TREE_KEYS=("${!CURRENT_MEM_PIDS[@]}")
-  else
-    LATEST_TREE_KEYS=()
+  if (( ! root_sampled )); then
+    echo "Error: could not sample root process memory; refusing to report incomplete totals." >&2
+    exit 1
   fi
+  LATEST_TREE_KEYS=("${!CURRENT_MEM_PIDS[@]}")
 
   SAMPLE_COUNT=$(( SAMPLE_COUNT + 1 ))
   SUM_RSS_KB=$(( SUM_RSS_KB + snap_rss ))

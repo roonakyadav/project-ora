@@ -29,6 +29,14 @@ fn apply_wayland_nvidia_workaround() {
 }
 
 fn main() {
+    // A tray app trades peak allocation throughput for a small retained heap.
+    // Bound glibc's per-thread arena count before GTK, WebKit and Rust workers start.
+    // This only changes allocator policy for the Ora process, not the system.
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    unsafe {
+        libc::mallopt(libc::M_ARENA_MAX, 2);
+    }
+
     #[cfg(target_os = "linux")]
     apply_wayland_nvidia_workaround();
 

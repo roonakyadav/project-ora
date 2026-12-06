@@ -1,0 +1,14 @@
+=== Ora Linux Resource Measurement: optimized-cold-idle ===
+Root PID:        63192
+Elapsed Window:  30.022 s (16 samples, interval=2s, CLK_TCK=100, CPUs=16)
+
+PID      Process                    RSS(MiB)   PSS(MiB)  Priv(MiB) CPU%(1-core)
+-------- ------------------------ ---------- ---------- ---------- ------------
+63192    ora-tray                     106.32      59.70      55.78        0.70%
+
+Final Aggregate: RSS=106.32 MiB (111.48 MB, 108872 KiB) | PSS=59.70 MiB (62.60 MB, 61132 KiB) | Private=55.78 MiB (58.49 MB, 57120 KiB)
+Mean  Aggregate: RSS=106.33 MiB | PSS=59.70 MiB | Private=55.79 MiB
+Peak  Aggregate: RSS=106.35 MiB (111.52 MB, 108904 KiB) | PSS=59.73 MiB (62.63 MB, 61164 KiB) | Private=55.81 MiB (58.52 MB, 57152 KiB)
+Interval CPU %:  0.70% (aggregate delta ticks=21 across entire tree over 30.022s)
+PSS target: PASS (final=62.60 MB / 59.70 MiB, peak=62.63 MB / 59.73 MiB; threshold <200 MB)
+RSS under 200 MB: PASS (final=111.48 MB / 106.32 MiB, peak=111.52 MB / 106.35 MiB; threshold <200 MB)

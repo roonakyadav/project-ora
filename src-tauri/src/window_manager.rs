@@ -374,6 +374,16 @@ impl WindowManager {
             (action, inner.tray_rect)
         };
 
+        // Reclaim free allocator pages after destroying the lazy WebView.
+        // Never terminate WebKit children or touch live objects; malloc_trim
+        // only releases unused glibc heap pages and is safe across threads.
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        if action == StateAction::None && !self.should_exit() {
+            tauri::async_runtime::spawn_blocking(|| unsafe {
+                libc::malloc_trim(0);
+            });
+        }
+
         self.execute_action(app, action, latest_rect);
     }
 

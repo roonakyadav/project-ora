@@ -1,0 +1,15 @@
+=== Ora Linux Resource Measurement: optimized-post-dismiss ===
+Root PID:        65792
+Elapsed Window:  30.022 s (16 samples, interval=2s, CLK_TCK=100, CPUs=16)
+
+PID      Process                    RSS(MiB)   PSS(MiB)  Priv(MiB) CPU%(1-core)
+-------- ------------------------ ---------- ---------- ---------- ------------
+65792    ora-tray                     197.09     114.63      97.15        0.73%
+65901    WebKitNetworkPr              104.34      49.71      35.56        0.00%
+
+Final Aggregate: RSS=301.43 MiB (316.07 MB, 308660 KiB) | PSS=164.34 MiB (172.32 MB, 168286 KiB) | Private=132.71 MiB (139.16 MB, 135900 KiB)
+Mean  Aggregate: RSS=301.38 MiB | PSS=164.29 MiB | Private=132.67 MiB
+Peak  Aggregate: RSS=304.77 MiB (319.58 MB, 312088 KiB) | PSS=167.69 MiB (175.84 MB, 171714 KiB) | Private=136.06 MiB (142.67 MB, 139328 KiB)
+Interval CPU %:  0.73% (aggregate delta ticks=22 across entire tree over 30.022s)
+PSS target: PASS (final=172.32 MB / 164.34 MiB, peak=175.84 MB / 167.69 MiB; threshold <200 MB)
+RSS under 200 MB: FAIL (final=316.07 MB / 301.43 MiB, peak=319.58 MB / 304.77 MiB; threshold <200 MB)
