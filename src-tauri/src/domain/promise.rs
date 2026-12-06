@@ -174,6 +174,14 @@ pub struct CreatePromiseInput {
     pub due_confidence: Option<DueConfidence>,
 }
 
+fn deserialize_double_option<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Ok(Some(Option::<T>::deserialize(deserializer)?))
+}
+
 /// Payload for modifying an existing promise record.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -181,17 +189,17 @@ pub struct UpdatePromiseInput {
     pub id: String,
     #[serde(default)]
     pub action_text: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_double_option")]
     pub counterparty: Option<Option<String>>,
     #[serde(default)]
     pub owner: Option<PromiseOwner>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_double_option")]
     pub due_at_ms: Option<Option<i64>>,
     #[serde(default)]
     pub due_timezone: Option<String>,
     #[serde(default)]
     pub due_confidence: Option<DueConfidence>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_double_option")]
     pub snoozed_until_ms: Option<Option<i64>>,
 }
 
@@ -412,5 +420,30 @@ mod tests {
         assert!(resolve_timezone(Some("Mars/Olympus")).is_err());
         assert!(resolve_timezone(Some("IST+Fake")).is_err());
         assert!(resolve_timezone(Some("UTC\0evil")).is_err());
+    }
+
+    #[test]
+    fn update_promise_input_distinguishes_omitted_vs_explicit_null_for_clearable_fields() {
+        let omitted: UpdatePromiseInput =
+            serde_json::from_str(r#"{"id":"01960000-0000-7000-8000-000000000001"}"#).unwrap();
+        assert_eq!(omitted.counterparty, None);
+        assert_eq!(omitted.due_at_ms, None);
+        assert_eq!(omitted.snoozed_until_ms, None);
+
+        let cleared: UpdatePromiseInput = serde_json::from_str(
+            r#"{"id":"01960000-0000-7000-8000-000000000001","counterparty":null,"dueAtMs":null,"snoozedUntilMs":null}"#,
+        )
+        .unwrap();
+        assert_eq!(cleared.counterparty, Some(None));
+        assert_eq!(cleared.due_at_ms, Some(None));
+        assert_eq!(cleared.snoozed_until_ms, Some(None));
+
+        let set_vals: UpdatePromiseInput = serde_json::from_str(
+            r#"{"id":"01960000-0000-7000-8000-000000000001","counterparty":"Yash","dueAtMs":1800000000000}"#,
+        )
+        .unwrap();
+        assert_eq!(set_vals.counterparty, Some(Some("Yash".to_owned())));
+        assert_eq!(set_vals.due_at_ms, Some(Some(1_800_000_000_000)));
+        assert_eq!(set_vals.snoozed_until_ms, None);
     }
 }

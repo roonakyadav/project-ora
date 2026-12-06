@@ -1190,4 +1190,42 @@ fn promise_service_recovers_after_transient_keyring_backend_init_failure() {
     }))
     .unwrap();
     assert_eq!(saved.action_text, "Persisted after D-Bus recovery");
+
+    // 3. Date-only manual creation preserves explicit `due_has_time = false` semantics.
+    let date_only = tauri::async_runtime::block_on(service.create_promise_with_due_flag(
+        CreatePromiseInput {
+            action_text: "Send tax summary to Priya".to_owned(),
+            counterparty: Some("Priya".to_owned()),
+            owner: None,
+            raw_input: None,
+            source_type: Some(SourceType::Manual),
+            source_ref: None,
+            due_at_ms: Some(1_800_000_000_000),
+            due_timezone: Some("UTC".to_owned()),
+            due_confidence: Some(DueConfidence::Inferred),
+        },
+        Some(false),
+    ))
+    .unwrap();
+    assert_eq!(date_only.counterparty.as_deref(), Some("Priya"));
+    assert_eq!(date_only.due_at_ms, Some(1_800_000_000_000));
+    assert!(!date_only.due_has_time);
+    assert_eq!(date_only.due_confidence, DueConfidence::Inferred);
+
+    let timed = tauri::async_runtime::block_on(service.create_promise_with_due_flag(
+        CreatePromiseInput {
+            action_text: "Join release review".to_owned(),
+            counterparty: Some("Yash".to_owned()),
+            owner: None,
+            raw_input: None,
+            source_type: Some(SourceType::Manual),
+            source_ref: None,
+            due_at_ms: Some(1_800_003_600_000),
+            due_timezone: Some("UTC".to_owned()),
+            due_confidence: Some(DueConfidence::Exact),
+        },
+        Some(true),
+    ))
+    .unwrap();
+    assert!(timed.due_has_time);
 }

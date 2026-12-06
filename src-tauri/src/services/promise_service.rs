@@ -425,8 +425,18 @@ impl PromiseService {
     }
 
     pub async fn create_promise(&self, input: CreatePromiseInput) -> Result<Promise, String> {
+        self.create_promise_with_due_flag(input, None).await
+    }
+
+    /// Persists a newly created promise while honoring explicit `due_has_time` precision.
+    pub async fn create_promise_with_due_flag(
+        &self,
+        input: CreatePromiseInput,
+        due_has_time: Option<bool>,
+    ) -> Result<Promise, String> {
+        let has_time = due_has_time.unwrap_or(true);
         self.run_db_mutating(move |conn, actor| {
-            repository::create_promise_with_details_sync(conn, input, true, None, actor)
+            repository::create_promise_with_details_sync(conn, input, has_time, None, actor)
         })
         .await
     }

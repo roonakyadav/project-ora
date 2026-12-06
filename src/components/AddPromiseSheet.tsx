@@ -46,18 +46,26 @@ export function AddPromiseSheet({
   );
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [dateBadInput, setDateBadInput] = useState(false);
+  const [timeBadInput, setTimeBadInput] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const firstInputRef = useRef<HTMLInputElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
   const timeInputRef = useRef<HTMLInputElement>(null);
+  const didInitialFocusRef = useRef(false);
 
   const isEditing = Boolean(editingPromise);
+  const showClearDue = Boolean(dueDate || dueTime || dateBadInput || timeBadInput);
 
   useEffect(() => {
-    if (vaultReady) {
+    if (!vaultReady || didInitialFocusRef.current) return;
+    didInitialFocusRef.current = true;
+    firstInputRef.current?.focus();
+    const frameId = requestAnimationFrame(() => {
       firstInputRef.current?.focus();
-    }
+    });
+    return () => cancelAnimationFrame(frameId);
   }, [vaultReady]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -75,11 +83,17 @@ export function AddPromiseSheet({
       return;
     }
 
-    if (
-      dateInputRef.current?.validity.badInput ||
-      timeInputRef.current?.validity.badInput
-    ) {
+    const dateHasBadInput = Boolean(dateInputRef.current?.validity.badInput);
+    const timeHasBadInput = Boolean(timeInputRef.current?.validity.badInput);
+    if (dateHasBadInput || timeHasBadInput) {
+      setDateBadInput(dateHasBadInput);
+      setTimeBadInput(timeHasBadInput);
       setSubmitError("Finish entering a valid due date and time, or clear them.");
+      if (dateHasBadInput) {
+        dateInputRef.current?.focus();
+      } else {
+        timeInputRef.current?.focus();
+      }
       return;
     }
 
@@ -126,16 +140,19 @@ export function AddPromiseSheet({
             },
             hasExplicitTime
           )
-        : await createPromise({
-            actionText: trimmedAction,
-            counterparty: trimmedPerson,
-            rawInput: trimmedAction,
-            sourceType: "manual",
-            dueAtMs,
-            dueTimezone,
-            dueConfidence:
-              dueAtMs === null ? "none" : hasExplicitTime ? "exact" : "inferred",
-          });
+        : await createPromise(
+            {
+              actionText: trimmedAction,
+              counterparty: trimmedPerson,
+              rawInput: trimmedAction,
+              sourceType: "manual",
+              dueAtMs,
+              dueTimezone,
+              dueConfidence:
+                dueAtMs === null ? "none" : hasExplicitTime ? "exact" : "inferred",
+            },
+            hasExplicitTime
+          );
       onSaved(saved);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -182,7 +199,6 @@ export function AddPromiseSheet({
             }}
             placeholder="Share updated design review notes"
             autoComplete="off"
-            enterKeyHint="next"
           />
           {fieldError ? (
             <span id="promise-action-error" className="ora-field-error">
@@ -201,7 +217,10 @@ export function AddPromiseSheet({
             type="text"
             className="ora-input"
             value={person}
-            onChange={(e) => setPerson(e.target.value)}
+            onChange={(e) => {
+              setPerson(e.target.value);
+              if (submitError) setSubmitError(null);
+            }}
             placeholder="Yash"
             autoComplete="off"
           />
@@ -213,13 +232,17 @@ export function AddPromiseSheet({
               <label htmlFor="promise-due-date" className="ora-label">
                 Due date
               </label>
-              {dueDate || dueTime ? (
+              {showClearDue ? (
                 <button
                   type="button"
                   className="ora-link-btn"
                   onClick={() => {
                     setDueDate("");
                     setDueTime("");
+                    setDateBadInput(false);
+                    setTimeBadInput(false);
+                    if (dateInputRef.current) dateInputRef.current.value = "";
+                    if (timeInputRef.current) timeInputRef.current.value = "";
                     if (submitError) setSubmitError(null);
                   }}
                 >
@@ -234,17 +257,27 @@ export function AddPromiseSheet({
               type="date"
               className="ora-input"
               value={dueDate}
+              onInput={(e) => {
+                setDateBadInput(e.currentTarget.validity.badInput);
+                if (submitError) setSubmitError(null);
+              }}
               onChange={(e) => {
                 setDueDate(e.target.value);
+                setDateBadInput(e.target.validity.badInput);
                 if (submitError) setSubmitError(null);
+              }}
+              onBlur={(e) => {
+                setDateBadInput(e.currentTarget.validity.badInput);
               }}
             />
           </div>
 
           <div className="ora-field">
-            <label htmlFor="promise-due-time" className="ora-label">
-              Time (optional)
-            </label>
+            <div className="ora-label-row">
+              <label htmlFor="promise-due-time" className="ora-label">
+                Time (optional)
+              </label>
+            </div>
             <input
               ref={timeInputRef}
               id="promise-due-time"
@@ -252,9 +285,17 @@ export function AddPromiseSheet({
               type="time"
               className="ora-input"
               value={dueTime}
+              onInput={(e) => {
+                setTimeBadInput(e.currentTarget.validity.badInput);
+                if (submitError) setSubmitError(null);
+              }}
               onChange={(e) => {
                 setDueTime(e.target.value);
+                setTimeBadInput(e.target.validity.badInput);
                 if (submitError) setSubmitError(null);
+              }}
+              onBlur={(e) => {
+                setTimeBadInput(e.currentTarget.validity.badInput);
               }}
             />
           </div>

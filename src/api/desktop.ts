@@ -107,11 +107,17 @@ export async function listPromises(status?: PromiseStatus): Promise<PromiseItem[
   });
 }
 
-export async function createPromise(input: CreatePromisePayload): Promise<PromiseItem> {
+export async function createPromise(
+  input: CreatePromisePayload,
+  dueHasTime?: boolean | null
+): Promise<PromiseItem> {
   if (!isTauriRuntime()) {
     throw new Error("Encrypted persistence requires the desktop Tauri runtime.");
   }
-  return invoke<PromiseItem>("create_promise", { input });
+  return invoke<PromiseItem>("create_promise", {
+    input,
+    dueHasTime: dueHasTime ?? null,
+  });
 }
 
 export async function captureQuickPromise(

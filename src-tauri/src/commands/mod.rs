@@ -131,9 +131,12 @@ pub async fn get_notification_status(
 #[tauri::command]
 pub async fn create_promise(
     input: CreatePromiseInput,
+    due_has_time: Option<bool>,
     service: State<'_, PromiseService>,
 ) -> Result<Promise, String> {
-    service.create_promise(input).await
+    service
+        .create_promise_with_due_flag(input, due_has_time)
+        .await
 }
 
 /// Fetches persisted promises sorted by status/due date (undated grouped after dated).

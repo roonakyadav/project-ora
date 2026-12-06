@@ -1017,6 +1017,7 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-block-size: 24px;
 }
 
 .ora-label {
@@ -1057,6 +1058,17 @@ code {
   min-block-size: 30px;
   padding: 4px 8px;
   font-size: var(--text-xs);
+}
+
+.ora-input[type="date"],
+.ora-input[type="time"],
+.ora-input[type="datetime-local"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.ora-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  border-radius: var(--radius-xs);
 }
 
 .ora-textarea {
