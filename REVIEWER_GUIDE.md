@@ -2,7 +2,7 @@
 
 ## Try the application
 
-[Download the preview installers](https://github.com/roonakyadav/project-ora/releases/tag/v0.1.0) or follow the source build instructions in [README](README.md). Windows uses an unsigned NSIS x64 installer; Arch/Omarchy uses a source build. The release binaries are pinned to ee7603c.
+[Download the preview installers](https://github.com/roonakyadav/project-ora/releases/tag/v0.1.0-rc.2) or follow the source build instructions in [README](README.md). Windows uses an unsigned NSIS x64 installer; Arch/Omarchy uses a source build. The release binaries are pinned to dcb63e1. [Watch the 40-second live capture/import recording](https://github.com/roonakyadav/project-ora/releases/download/v0.1.0-rc.2/Ora-Tray-demo.mp4).
 
 1. Launch Ora. It should start in the tray without a main window. Open the panel.
 2. Use the registered global hotkey from another application or the tray Quick Capture menu. Enter `Send the deck to Yash by Friday 5pm`. Verify the person and local deadline. Edit the result if needed.
@@ -54,7 +54,7 @@ CI compilation and automated tests are not equivalent to interactive Windows des
 | 3:30–4:15 | IPC, SQLCipher/keychain, reminder and sync architecture |
 | 4:15–4:40 | Verified measurements, tests and honest remaining gaps |
 
-A recording of the actual app is still a separate required deliverable. Explain decisions in your own words and be ready to change the code live.
+A 40-second captioned actual-app recording is published with the release. It covers tray-menu capture and synthetic WhatsApp import, not the full list above. A longer narrated walkthrough with native notifications and two-device sync would provide stronger evidence. Explain decisions in your own words and be ready to change the code live.
 
 ## Code walkthrough preparation
 

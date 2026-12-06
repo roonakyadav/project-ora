@@ -2,32 +2,34 @@
 
 Ora is a lightweight, privacy-first desktop tray application that captures promises, extracts commitments from conversations, stores them locally encrypted, and reminds you when they are due.
 
-> **Submission preview:** The downloadable v0.1.0 binaries are pinned to `ee7603c` (Windows CI passed). Current source adds retry/shutdown hardening and Linux allocator tuning; 106 Linux tests passed. Interactive Windows desktop checks and post-dismiss RSS remain open.
+> **Submission preview:** [Hardened release v0.1.0-rc.2](https://github.com/roonakyadav/project-ora/releases/tag/v0.1.0-rc.2) is pinned to `dcb63e1`. 106 Linux tests and 104 Windows tests passed, both installers were built, and a 40-second actual-app demo is available. Interactive Windows desktop checks and post-dismiss RSS remain open.
 
 ## Try Ora
 
-[Download the Windows x64 installer or Linux amd64 DEB](https://github.com/roonakyadav/project-ora/releases/tag/v0.1.0) · [Passing Windows CI](https://github.com/roonakyadav/project-ora/actions/runs/47634450846) · [Reviewer walkthrough and smoke checklist](REVIEWER_GUIDE.md) · [Sync threat model](SYNC_DESIGN.md)
+[Download the hardened installers](https://github.com/roonakyadav/project-ora/releases/tag/v0.1.0-rc.2) · [40-second app recording](https://github.com/roonakyadav/project-ora/releases/download/v0.1.0-rc.2/Ora-Tray-demo.mp4) · [Passing Windows CI](https://github.com/roonakyadav/project-ora/actions/runs/47644670844) · [Reviewer walkthrough and smoke checklist](REVIEWER_GUIDE.md) · [Sync threat model](SYNC_DESIGN.md)
 
-**Windows 10/11:** download and run `Ora_0.1.0_x64-setup.exe` (unsigned assignment preview). Start Ora from the Start menu; look for its tray icon. The installer was produced by Windows MSVC CI; interactive install/uninstall and native notification activation have not yet been verified. The Windows build instructions are below.
+**Windows 10/11:** download and run `Ora_0.1.0_x64-setup.exe` (unsigned assignment preview). Start Ora from the Start menu; look for its tray icon. The installer was produced by Windows MSVC CI. The previous preview passed automated install, vault startup and uninstall on Windows Server 2025; interactive Windows 10/11 verification is still open. The Windows build instructions are below.
 
 **Linux:** on Debian/Ubuntu-compatible amd64 hosts, use the DEB with `sudo apt install ./Ora_0.1.0_amd64.deb`; on Arch/Omarchy, use the source build instructions below. A DEB was generated on Omarchy, not installed/tested on Debian. Click the tray icon, then try Quick Capture with `Send the deck to Yash by Friday 5pm`. Import the synthetic [WhatsApp export](src-tauri/tests/fixtures/whatsapp_corpus.txt) or [email folder](src-tauri/tests/fixtures/eml_corpus) using Import.
 
-### Evidence at source commit ee7603c (2026-12-06)
+### Evidence at hardened source commit dcb63e1 (2026-12-06)
 
 | Check | Result |
 |---|---|
 | Linux TypeScript, production frontend build, rustfmt, strict Clippy | Pass |
-| Linux Rust test suite | 104 passed, 0 failed |
-| Windows MSVC CI: rustfmt, Clippy, build, tests, NSIS packaging | 102 tests passed, 0 failed; installer produced |
+| Linux Rust test suite | 106 passed, 0 failed |
+| Windows MSVC CI: rustfmt, Clippy, build, tests, NSIS packaging | 104 tests passed, 0 failed; installer produced |
 | Linux production build | DEB generated |
-| Real Windows desktop smoke tests | Not yet performed |
-| Post-dismiss idle memory | Historical measurements exceed 200 MB RSS and PSS; see benchmark section |
+| Windows Server 2025 installer smoke (earlier v0.1.0) | Passed install, startup, vault header and uninstall; cold working set 29.79 MB, CPU 0% |
+| Interactive Windows 10/11 desktop | Not yet performed |
+| Screen recording | 40-second capture/import demo; no live sync or notification-action footage |
+| Post-dismiss idle memory | Latest peak PSS 175.84 MB; aggregate RSS 319.58 MB; historical PSS exceeded 200 MB |
 
-Installer SHA-256 (Windows): `681adf89b2da25b54bdd8781143e73559e84b0b61513a25271e3ba3651f945ea`
+Installer SHA-256 (Windows): `f0186b6a848a0e131b404b2ce2b5c99be39c7b7510ebabf3bfdad2f6cac1cad5`
 
-Linux DEB SHA-256: `f43b3c78d383bd555b3c5ee87b049687115da5d9d297e7dbea0bf3b8ff12cb85`
+Linux DEB SHA-256: `31eca376824b15eb8f784e5574aad444b3fa1f4d569e834a7d01be6cb15dbb80`
 
-The release is pinned to the tested source commit. Current source additionally passed 106 Linux tests (including two new retry regressions), strict Clippy and a production DEB build. Windows CI must be rerun for these source changes. The [Windows installer smoke workflow](.github/workflows/windows-preview-smoke.yml) is intended for clean, disposable Windows runners; it checks registration, startup, vault creation and uninstall, not interactive actions. Automated tests do not establish that a human can use every native desktop interaction successfully. No cloud service or external AI is needed for the app.
+The hardened release is pinned to the tested source commit. [Windows CI](https://github.com/roonakyadav/project-ora/actions/runs/47644670844) passed; the prior preview passed [installer smoke](https://github.com/roonakyadav/project-ora/actions/runs/47644671022). The [new-release smoke run](https://github.com/roonakyadav/project-ora/actions/runs/47645421454) provides separate installer evidence. The [Windows installer smoke workflow](.github/workflows/windows-preview-smoke.yml) is intended for clean, disposable Windows runners; it checks registration, startup, vault creation and uninstall, not interactive actions. Automated tests do not establish that a human can use every native desktop interaction successfully. No cloud service or external AI is needed for the app.
 
 ## Current Development Stack
 
@@ -384,7 +386,7 @@ Ora synchronizes commitments across paired desktop devices over the local networ
 
 ## Testing & Corpus Evaluation (Phases 2, 3A, 3B, 4, 5A & 5B)
 
-Implemented across [`src-tauri/tests/storage_security.rs`](src-tauri/tests/storage_security.rs), [`src-tauri/tests/shortcut_lifecycle.rs`](src-tauri/tests/shortcut_lifecycle.rs), [`src-tauri/tests/import_and_extraction.rs`](src-tauri/tests/import_and_extraction.rs), [`src-tauri/tests/reminders_and_notifications.rs`](src-tauri/tests/reminders_and_notifications.rs), [`src-tauri/tests/sync_security.rs`](src-tauri/tests/sync_security.rs), [`src-tauri/tests/sync_e2e.rs`](src-tauri/tests/sync_e2e.rs), and crate unit tests (104 automated Rust tests passed on Linux: 64 unit + 40 integration; 102 passed on Windows CI: 62 unit + 40 integration):
+Implemented across [`src-tauri/tests/storage_security.rs`](src-tauri/tests/storage_security.rs), [`src-tauri/tests/shortcut_lifecycle.rs`](src-tauri/tests/shortcut_lifecycle.rs), [`src-tauri/tests/import_and_extraction.rs`](src-tauri/tests/import_and_extraction.rs), [`src-tauri/tests/reminders_and_notifications.rs`](src-tauri/tests/reminders_and_notifications.rs), [`src-tauri/tests/sync_security.rs`](src-tauri/tests/sync_security.rs), [`src-tauri/tests/sync_e2e.rs`](src-tauri/tests/sync_e2e.rs), and crate unit tests (106 automated Rust tests passed on Linux: 66 unit + 40 integration; 104 passed on Windows CI: 64 unit + 40 integration):
 
 - **Device Pairing, Sync Cryptography & Security (`tests/sync_security.rs` & unit tests):** Verifies Noise `XXpsk3` MITM rejection *before* Msg 3 on pinned static key mismatch, immediate wrong-PSK/expired/replayed-nonce/`second-use` rejection via `PairReadyMsg` + `sync_used_nonces`, `Noise_IK` rejection of unknown/revoked/key-substituted peers, strict Ed25519 signature & payload tampering checks (`sync_changes`), unknown schema/master-key/secret-key payload filtering, `> 65,535` byte frame rejection and truncated/dropout resilience, locked vault & missing `device-identity-v1` fail-closed guards, and `VersionVector` lattice invariants.
 - **Multi-Vault Sync E2E, Offline Convergence & Conflicts (`tests/sync_e2e.rs` & live Omarchy dual-instance E2E):** Tests independent SQLCipher vaults & keyrings completing QR/token pairing + 6-digit SAS approval, pre-pairing backfill convergence, Quick Capture / edit / complete / cancel / WhatsApp & `.eml` import replication (without leaking filesystem paths), notification `Done` replication, strictly local `snoozed_until_ms` isolation, `> 32` op multi-batch chunking + crash/resume without duplicates, `v1 -> v3 -> v4` incremental migration preserving legacy promises, `Keep Local` / `Use Remote` / `Manual Merge` / `delete_vs_update` conflict resolution, logical `Tombstone` deletion, and 3-node multi-hop relay (`A <-> B <-> C`) with non-repudiable origin signatures.
