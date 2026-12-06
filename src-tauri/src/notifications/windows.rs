@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::TypedEventHandler;
 use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
-use windows::Win32::Foundation::{BOOL, E_NOINTERFACE, HKEY, LPARAM, WPARAM};
+use windows::Win32::Foundation::{E_NOINTERFACE, LPARAM, WPARAM};
 use windows::Win32::System::Com::StructuredStorage::{InitPropVariantFromCLSID, PropVariantClear};
 use windows::Win32::System::Com::{
     CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance,
@@ -16,7 +16,7 @@ use windows::Win32::System::Com::{
     IClassFactory, IClassFactory_Impl, IPersistFile, REGCLS_MULTIPLEUSE, STGM_READWRITE,
 };
 use windows::Win32::System::Registry::{
-    HKEY_CURRENT_USER, KEY_SET_VALUE, REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey,
+    HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey,
     RegCreateKeyExW, RegSetValueExW,
 };
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -32,7 +32,7 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetMessageW, MSG, PostThreadMessageW, TranslateMessage, WM_QUIT,
 };
-use windows::core::{GUID, HSTRING, IInspectable, Interface, PCWSTR, Ref, h, implement};
+use windows::core::{BOOL, GUID, HSTRING, IInspectable, Interface, PCWSTR, Ref, h, implement};
 
 use crate::domain::NotificationCapabilityStatus;
 
@@ -222,8 +222,8 @@ impl NotificationBackend for WindowsNotificationBackend {
         let aumid_for_dismiss = self.effective_toast_aumid();
         let tag_for_dismiss = tag.clone();
         let activated_handler: TypedEventHandler<ToastNotification, IInspectable> =
-            TypedEventHandler::new(move |_, insp| {
-                if let Some(insp) = insp
+            TypedEventHandler::new(move |_, insp: Ref<'_, IInspectable>| {
+                if let Some(insp) = insp.as_ref()
                     && let Ok(args) =
                         insp.cast::<windows::UI::Notifications::ToastActivatedEventArgs>()
                     && let Ok(raw_args) = args.Arguments()

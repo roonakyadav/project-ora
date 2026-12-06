@@ -373,12 +373,14 @@ pub trait ShortcutBackend: Send + Sync {
     ) -> Result<Box<dyn BackendBindingHandle>, BackendStartupFailure>;
 }
 
+#[cfg(any(test, not(target_os = "windows")))]
 struct UnsupportedBackend {
     platform: &'static str,
     backend: String,
     user_message: String,
 }
 
+#[cfg(any(test, not(target_os = "windows")))]
 impl ShortcutBackend for UnsupportedBackend {
     fn platform_label(&self) -> &'static str {
         self.platform
