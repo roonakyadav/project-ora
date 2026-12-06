@@ -945,8 +945,8 @@ fn multi_batch_sync_over_32_ops_and_v1_v3_v4_schema_upgrade_succeed_cleanly() {
 
 #[test]
 fn pairing_rejection_cancel_eml_import_and_partial_batch_resume_work_cleanly() {
-    let a = SyncNode::new("EMLNodeA");
-    let b = SyncNode::new("EMLNodeB");
+    let mut a = SyncNode::new("EMLNodeA");
+    let mut b = SyncNode::new("EMLNodeB");
 
     // 1. Pairing rejection by Joiner saves zero trust on BOTH devices!
     let s1 = a.engine.start_pairing(None).unwrap();
@@ -979,6 +979,10 @@ fn pairing_rejection_cancel_eml_import_and_partial_batch_resume_work_cleanly() {
 
     // 3. Pair cleanly, then test EML folder import + sanitized source_ref + cross-device dedup.
     pair_over_loopback(&a, &b);
+    // Pause background sync workers while staging offline mutations and partial batch 0 so
+    // background auto-sync cannot flush changes before the partial-batch simulation runs.
+    b.engine.shutdown();
+    a.engine.shutdown();
 
     let eml_dir = a.dir.path().join("emls");
     fs::create_dir_all(&eml_dir).unwrap();
@@ -1040,7 +1044,10 @@ fn pairing_rejection_cancel_eml_import_and_partial_batch_resume_work_cleanly() {
         .unwrap();
     assert_eq!(partial_rep.applied_count, batch0.len());
 
-    // Now full sync_now_blocking resumes only the remaining tail cleanly!
+    // Restart both nodes from persisted encrypted vaults, then full sync_now_blocking resumes
+    // only the remaining tail cleanly!
+    b = b.restart("EMLNodeB");
+    a = a.restart("EMLNodeA");
     let res = a.engine.sync_now_blocking(None);
     assert_eq!(res.succeeded_peers, 1);
 
