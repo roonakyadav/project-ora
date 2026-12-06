@@ -1,0 +1,18 @@
+From: Aarav Mehta <aarav@example.com>
+To: Yash Verma <yash@example.com>
+Subject: Q4 Architecture Notes
+Date: Fri, 05 Dec 2025 10:00:00 +0530
+Message-ID: <eml-01@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="sep01"
+
+--sep01
+Content-Type: text/plain; charset="utf-8"
+
+Hi Yash,
+I'll send the architecture notes to Yash by Friday.
+--sep01
+Content-Type: text/html; charset="utf-8"
+
+<html><body><p>I'll send the architecture notes to Yash by Friday.</p></body></html>
+--sep01--

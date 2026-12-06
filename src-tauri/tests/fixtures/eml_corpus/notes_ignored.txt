@@ -1,0 +1,1 @@
+Non-EML file inside folder should be ignored cleanly.
